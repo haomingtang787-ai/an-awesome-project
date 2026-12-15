@@ -5,13 +5,14 @@
  * 查不到就写明未收录。ReAct 引擎不包含这些数据。
  */
 
-import { findGroups, groupsOfTone, lookupChar } from "./lib/pingshui.js";
+import { checkYunChars, findGroups, groupsOfTone, lookupChar } from "./lib/pingshui.js";
 import { checkCiYun as verifyCiYun, ciGroupsOfTone, findCiGroups, lookupCiChar } from "./lib/cilin.js";
-import { analyzeAoJiu, analyzeNianDui } from "./lib/meter.js";
-import { findPoems } from "./lib/poems.js";
+import { analyzeAoJiu, analyzeChongzi, analyzeNianDui } from "./lib/meter.js";
+import { findPoemsInWorker, searchPoemLinesInWorker, searchPoemMeaningInWorker } from "./lib/poem-service.js";
 import { findAllusions } from "./lib/allusions.js";
-import { checkCi } from "./lib/cipu.js";
-import { searchPoemLines, searchPoemMeaning } from "./lib/poem-search.js";
+import { checkCi, getCiPu } from "./lib/cipu.js";
+import { suggestChars } from "./lib/suggest.js";
+import { splitVerse } from "./lib/text.js";
 
 /** @type {Map<string, { definition: object, handler: (args: object) => Promise<unknown> }>} */
 const registry = new Map();
@@ -64,10 +65,7 @@ export async function executeTool(name, args) {
  * @returns {string[]}
  */
 function splitPoem(text) {
-  return String(text)
-    .split(/[\r\n]+|[，。！？；]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return splitVerse(text);
 }
 
 /**
@@ -172,36 +170,7 @@ async function checkYun(args) {
   if (rhymeChars.length < 2) {
     throw new Error("checkYun 至少需要两个韵脚字。");
   }
-
-  const options = rhymeChars.map((ch) => ({
-    char: ch,
-    rhymes: lookupChar(ch).map((item) => item.rhyme),
-  }));
-  const unknown = options.filter((item) => item.rhymes.length === 0).map((item) => item.char);
-  if (unknown.length) {
-    return {
-      rhymeChars,
-      sameRhyme: null,
-      rhyme: null,
-      options,
-      detail: `「${unknown.join("、")}」平水韵未收，不得编造韵部。`,
-    };
-  }
-
-  let common = new Set(options[0].rhymes);
-  for (const item of options.slice(1)) {
-    common = new Set([...common].filter((rhyme) => item.rhymes.includes(rhyme)));
-  }
-  const rhyme = [...common];
-  return {
-    rhymeChars,
-    sameRhyme: rhyme.length > 0,
-    rhyme: rhyme.length ? rhyme : null,
-    options,
-    detail: rhyme.length
-      ? `可以同入：${rhyme.join("、")}。`
-      : "这些字没有共同的平水韵韵部。邻韵不算同部。",
-  };
+  return checkYunChars(rhymeChars);
 }
 
 /**
@@ -326,7 +295,7 @@ async function getPoemOriginal(args) {
   if (!author || !title) {
     throw new Error("getPoemOriginal 需要同时提供作者和诗题。");
   }
-  return findPoems(author, title);
+  return findPoemsInWorker(author, title);
 }
 
 /**
@@ -347,7 +316,7 @@ async function getAllusion(args) {
  * @param {object} args
  */
 async function searchLines(args) {
-  return searchPoemLines(args);
+  return searchPoemLinesInWorker(args);
 }
 
 /**
@@ -355,7 +324,20 @@ async function searchLines(args) {
  * @param {object} args
  */
 async function searchMeaning(args) {
-  return searchPoemMeaning(args);
+  return searchPoemMeaningInWorker(args);
+}
+
+/**
+ * 检查诗句中的重字：叠字会单独标出不算毛病，韵脚重字需提醒。
+ * @param {object} args
+ * @param {string[]|string} args.lines
+ */
+async function checkChongziTool(args) {
+  const lines = asLines(args.lines);
+  if (!lines.length) {
+    throw new Error("checkChongzi 至少需要一句诗。");
+  }
+  return analyzeChongzi(lines);
 }
 
 registerTool(
@@ -648,4 +630,112 @@ registerTool(
     },
   },
   async (args) => checkCi(args),
+);
+
+registerTool(
+  {
+    type: "function",
+    function: {
+      name: "getCiPu",
+      description: "查一个词牌的谱面：逐句平仄、字数、韵脚落在第几个字、例词。写词、填词之前先看谱，或用户问「某某词牌怎么填」「有几个字」「押几个韵」时调用。它不需要先有词稿；要核对已写好的词请用 checkCiPu。谱中「中」为可平可仄，入声作仄。同一词牌常有多格，字数与句读各不相同，book 与 variant 可缩小范围。未收录的词牌不得凭记忆编造格律。",
+      parameters: {
+        type: "object",
+        properties: {
+          cipai: {
+            type: "string",
+            description: "词牌名，如「忆秦娥」「水调歌头」。别名亦可。",
+          },
+          book: {
+            type: "string",
+            description: "可选。钦定词谱，或龙榆生。不传两部都列。",
+          },
+          variant: {
+            type: "integer",
+            description: "可选。只看第几格，从 1 起。不传列出全部各格。",
+          },
+        },
+        required: ["cipai"],
+      },
+    },
+  },
+  async (args) => getCiPu(args),
+);
+
+registerTool(
+  {
+    type: "function",
+    function: {
+      name: "suggestChars",
+      description: "换字候选——这里只校验格律，不替你挑意思。\n"
+        + "【用法一·推荐】你自己看着整句整诗想出候选字，放进 candidates，这里逐个校验格律。\n"
+        + "不要去找「这个字的近义字」——单独一个字没有近义，字的意思只在整句整诗里才成立。"
+        + "要问的是：换在这个位置上，什么字能承接前后句、意象接得上、情感不跑。\n"
+        + "【用法二·兜底】实在想不出时，不传 candidates，这里列出该韵部的收字清单。"
+        + "清单按诗集常用度排，不是按意思排的，不能照搬。\n"
+        + "想出的字多半不合律，被拒绝是常事。被拒的字会注明它实际的声调韵部，"
+        + "你可以据此换思路，或改用不带 rhyme 的调用只卡声调。\n"
+        + "tone 填「平」「仄」或「入」，近体诗里入声作仄。avoid 传诗里已有的字以免重字。",
+      parameters: {
+        type: "object",
+        properties: {
+          tone: {
+            type: "string",
+            enum: ["平", "仄", "入"],
+            description: "这个位置需要的声调。近体诗里入声作仄。",
+          },
+          candidates: {
+            type: "string",
+            description: "推荐用法。你按整句整诗想出的候选字，连着写即可，如「映辉烛明」。传了就不再返回字表，而是逐个校验格律。",
+          },
+          rhyme: {
+            type: "string",
+            description: "可选。限定韵部，如「下平十一尤」「上声三讲」「第一部」。留空不限。想出的字常不同韵，不确定就先别限定。",
+          },
+          book: {
+            type: "string",
+            description: "可选。韵书：《平水韵》或《词林正韵》。不传按平水韵。",
+          },
+          avoid: {
+            type: "string",
+            description: "可选。诗里已经出现的字，避免换上后重字。直接传全诗正文即可。",
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 60,
+            description: "可选。仅用法二生效：字池最多列几个，默认 30。",
+          },
+          includeRare: {
+            type: "boolean",
+            description: "可选。仅用法二生效：是否保留诗集里没出现过的生僻字，默认否。",
+          },
+        },
+        required: ["tone"],
+      },
+    },
+  },
+  async (args) => suggestChars(args),
+);
+
+registerTool(
+  {
+    type: "function",
+    function: {
+      name: "checkChongzi",
+      description: "检查一首诗里重复出现的字。近体诗宜避重字，韵脚重字尤其要避；叠字是有意的修辞，会单独标出不算毛病。整篇检查或改后复核时按句传入全篇。发现重字时结合语境给替换方案，不要只报一个字。",
+      parameters: {
+        type: "object",
+        properties: {
+          lines: {
+            type: "array",
+            items: { type: "string" },
+            minItems: 1,
+            description: "按顺序排列的诗句",
+          },
+        },
+        required: ["lines"],
+      },
+    },
+  },
+  checkChongziTool,
 );

@@ -109,7 +109,7 @@ async function fetchText(url) {
 
   const { stdout } = await execFileAsync(
     "curl.exe",
-    ["--ssl-no-revoke", "-fsSL", "--max-time", "40", "--retry", "4", "--retry-delay", "1", "-A", "shici-react-agent", url],
+    ["-fsSL", "--max-time", "40", "--retry", "4", "--retry-delay", "1", "-A", "shici-react-agent", url],
     { maxBuffer: 32 * 1024 * 1024, encoding: "buffer", windowsHide: true },
   );
   return Buffer.from(stdout).toString("utf8");
@@ -533,11 +533,7 @@ async function couyunDir() {
   await rm(dest, { recursive: true, force: true });
   console.log("下载词谱仓库 couyun");
   const args = ["clone", "--depth", "1", "https://github.com/hulbji/couyun.git", dest];
-  try {
-    await execFileAsync("git", args, { windowsHide: true });
-  } catch {
-    await execFileAsync("git", ["-c", "http.sslVerify=false", ...args], { windowsHide: true });
-  }
+  await execFileAsync("git", args, { windowsHide: true });
   return dest;
 }
 
@@ -570,6 +566,16 @@ async function buildCipu() {
   console.log(`词谱 ${tunes.length} 调，其中龙榆生 ${longCount} 调`);
 }
 
+/**
+ * 字频表依赖刚生成的诗集与韵书，所以放在最后。
+ */
+async function buildCharFreq() {
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  const run = promisify(execFile);
+  await run(process.execPath, [join(root, "scripts", "build-charfreq.mjs")], { windowsHide: true });
+}
+
 await mkdir(dataDir, { recursive: true });
 await buildPoems();
 await buildCipu();
@@ -577,3 +583,4 @@ await saveLicenses();
 await buildPingshui();
 await buildCilin();
 await buildAllusions();
+await buildCharFreq();

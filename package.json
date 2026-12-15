@@ -1,6 +1,6 @@
 {
   "name": "shichuang",
-  "version": "1.2.0",
+  "version": "1.6.0",
   "description": "Shichuang (诗窗): classical poetry desktop app, web debug server, and CLI",
   "private": true,
   "type": "module",
@@ -11,11 +11,12 @@
     "build:exe": "node scripts/build-exe.mjs",
     "start": "node server.js",
     "cli": "node cli.js",
-    "test": "node --test test/*.test.mjs",
-    "build:data": "node scripts/build-data.mjs"
+    "test": "node --test \"test/*.test.mjs\"",
+    "build:data": "node scripts/build-data.mjs",
+    "build:charfreq": "node scripts/build-charfreq.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "opencc-js": "^1.4.2"
@@ -27,7 +28,7 @@
   "build": {
     "appId": "local.shichuang.app",
     "productName": "诗窗",
-    "copyright": "MIT",
+    "copyright": "Copyright (c) 2026 诗窗 contributors",
     "directories": {
       "output": "dist"
     },
@@ -49,7 +50,6 @@
         "to": "data",
         "filter": [
           "**/*",
-          "!**/SOURCES.txt",
           "!**/poems.json",
           "!**/*.tmp"
         ]

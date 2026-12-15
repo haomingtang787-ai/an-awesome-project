@@ -10,8 +10,9 @@ function Show-ShichuangError([string]$message) {
 }
 
 $exeCandidates = @(
-  (Join-Path $project "dist\诗窗.exe"),
-  (Join-Path $project "dist\诗窗 1.0.0.exe")
+  (Join-Path $project "dist\win-unpacked\shichuang.exe"),
+  (Join-Path $env:LOCALAPPDATA "Programs\诗窗\shichuang.exe"),
+  (Join-Path $env:LOCALAPPDATA "Programs\shichuang\shichuang.exe")
 )
 foreach ($exe in $exeCandidates) {
   if (Test-Path -LiteralPath $exe) {
@@ -23,7 +24,7 @@ foreach ($exe in $exeCandidates) {
 $npm = Get-Command npm -ErrorAction SilentlyContinue
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $npm -or -not $node) {
-  Show-ShichuangError "未找到打包好的 诗窗.exe，也未找到 Node.js。请先运行 npm run build:exe，或安装 Node.js 18+。"
+  Show-ShichuangError "未找到已安装的「诗窗」，也未找到 Node.js。请先运行 npm run build:exe 生成 NSIS 安装包并安装，或安装 Node.js 22+。"
   exit 1
 }
 

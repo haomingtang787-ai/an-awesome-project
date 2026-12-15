@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import config, { assertConfig } from "./config.js";
 import { ReactAgent, POETRY_SYSTEM_PROMPT } from "./agent.js";
 import { executeTool, getToolDefinitions } from "./tools.js";
+import { CliPrinter } from "./lib/cli-output.js";
 
 /** 粘贴的多行如果间隔不超过这段时间，就合成一条消息。手打的下一句不会被并进去。 */
 const PASTE_CLUSTER_MS = 100;
@@ -154,7 +155,7 @@ export async function main() {
 
   /** 跨轮次保留。工具观测也留在里面，方便接着追问。退出进程后即消失。 */
   const history = [];
-  let placeholderWarned = false;
+  const printer = new CliPrinter();
   const interactive = Boolean(stdin.isTTY);
 
   const rl = readline.createInterface({
@@ -200,33 +201,35 @@ export async function main() {
     }
 
     try {
+      printer.resetTurn();
       const answer = await agent.run(history, text, {
         onRound(round) {
-          console.log(`\n第 ${round} 轮`);
+          printer.line(`\n第 ${round} 轮`);
         },
         onThought(thought) {
-          console.log(`思：${briefThought(thought)}`);
+          printer.line(`思：${briefThought(thought)}`);
         },
         onToolCall(name, args) {
-          console.log(`  · ${describeCall(name, args)}`);
+          printer.line(`  · ${describeCall(name, args)}`);
         },
-        onToolResult(_name, content) {
-          if (!placeholderWarned && content.includes('"status": "placeholder"')) {
-            placeholderWarned = true;
-            console.error("（当前格律工具是占位实现，不能当作真实平仄或韵部）");
-          }
+        onDelta(piece) {
+          printer.delta(piece);
+        },
+        onDeltaReset() {
+          printer.discardDraft();
+        },
+        onFinish(info) {
+          printer.finish(info);
         },
         onToolError(name, message) {
-          console.error(`  · ${name} 未能完成：${message}`);
+          printer.error(`  · ${name} 未能完成：${message}`);
         },
         onMaxIterations(max) {
-          console.error(`\n已达最大循环轮次（${max}），改为直接作答。`);
+          printer.error(`\n已达最大循环轮次（${max}），改为直接作答。`);
         },
       });
 
-      console.log("\n答：");
-      console.log(answer);
-      console.log();
+      printer.printAnswer(answer);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`\n出错：${message}\n`);

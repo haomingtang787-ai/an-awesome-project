@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>诗窗</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/lxgw/wenkai.css" />
@@ -20,8 +21,13 @@
           </div>
         </div>
         <button id="new-chat" class="text-btn" type="button">新建对话</button>
+        <div class="side-search">
+          <label class="sr" for="search-chats">搜索对话</label>
+          <input id="search-chats" type="search" placeholder="搜索对话…" autocomplete="off" spellcheck="false" />
+        </div>
         <ol id="history" class="history"></ol>
         <p class="side-note">对话记在本机 · 字体霞鹜文楷</p>
+        <button id="open-notebook" class="text-btn" type="button">诗笺<span id="notebook-count" class="count" hidden></span></button>
         <button id="open-settings" class="text-btn" type="button">接口设置</button>
         <button id="check-update" class="text-btn quiet" type="button">检查更新</button>
         <button id="clear-chat" class="text-btn quiet" type="button">清空会话</button>
@@ -35,6 +41,11 @@
         <header class="topbar">
           <button id="open-sidebar" class="menu-btn" type="button" aria-label="打开对话列表">对话</button>
           <h1 id="current-title">新的对话</h1>
+          <div class="topbar-tools">
+            <button id="toggle-meter" class="chip" type="button" aria-pressed="false" title="只查格律或词谱，不调用模型，不花额度">本地查律</button>
+            <button id="toggle-night" class="chip" type="button" aria-pressed="false" title="夜读">夜读</button>
+            <button id="cycle-font" class="chip" type="button" title="字号">字号</button>
+          </div>
         </header>
         <button id="banner" class="banner" type="button" hidden></button>
         <div id="update-banner" class="update-banner" hidden>
@@ -44,17 +55,48 @@
         <div id="transcript" class="transcript">
           <div id="thread" class="thread" role="log" aria-live="polite"></div>
         </div>
+        <form id="meter-form" class="composer meter-composer" hidden>
+          <div class="meter-row meter-bar">
+            <div class="meter-modes" role="group" aria-label="本地查验模式">
+              <button id="meter-mode-poem" class="chip meter-mode" type="button" aria-pressed="true">查诗</button>
+              <button id="meter-mode-cipu" class="chip meter-mode" type="button" aria-pressed="false">查词谱</button>
+            </div>
+            <span class="fine meter-note">本地查律结果不会自动带入对话。</span>
+            <button id="meter-close" class="text-btn quiet" type="button">收起</button>
+          </div>
+          <div id="meter-cipu-fields" class="meter-row meter-cipu-fields" hidden>
+            <label class="sr" for="meter-cipai">词牌</label>
+            <input id="meter-cipai" type="text" placeholder="词牌名，如「忆秦娥」「菩萨蛮」" autocomplete="off" spellcheck="false" />
+            <label class="sr" for="meter-book">词谱</label>
+            <select id="meter-book">
+              <option value="">全部词谱</option>
+              <option value="钦定词谱">钦定词谱</option>
+              <option value="龙榆生《唐宋词格律》">龙榆生《唐宋词格律》</option>
+            </select>
+            <label class="sr" for="meter-variant">体号（可留空）</label>
+            <input id="meter-variant" type="number" min="1" placeholder="第几格（可留空）" />
+          </div>
+          <label class="sr" for="meter-text" id="meter-text-label">要查的诗</label>
+          <textarea id="meter-text" rows="2" placeholder="贴一首诗或词，直接查平仄、粘对、拗救、韵脚、重字。不调用模型，不花额度。"></textarea>
+          <div class="meter-actions">
+            <span id="meter-status" class="fine"></span>
+            <button id="meter-run" type="submit">查格律</button>
+          </div>
+        </form>
         <form id="composer" class="composer">
           <label class="sr" for="draft">消息</label>
           <textarea id="draft" rows="1" placeholder="贴一首诗，先查格律，再一起推敲到定稿"></textarea>
-          <button id="stop" class="stop" type="button" hidden>停止</button>
           <button id="send" type="submit">发送</button>
         </form>
+        <div id="stop-dock" class="stop-dock" hidden>
+          <button id="stop" class="stop" type="button">停止</button>
+        </div>
+        <p id="usage-note" class="usage-note" hidden></p>
       </main>
     </div>
 
     <div id="settings" class="modal" hidden>
-      <form id="settings-form" class="dialog settings-dialog">
+      <form id="settings-form" class="dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <h2 id="settings-title">接口设置</h2>
         <p>密钥只留在这台电脑，不会写进对话。</p>
         <label>
@@ -70,12 +112,13 @@
           <button id="use-deepseek" class="text-btn" type="button">填入 DeepSeek</button>
           <button id="fetch-models" class="text-btn" type="button">拉取模型</button>
         </div>
-        <p class="fine">DeepSeek 地址是 https://api.deepseek.com 。填好密钥后点「拉取模型」，从开放平台取当前可用名单。地址不要带 /chat/completions。所选模型须支持工具调用。</p>
+        <p class="fine">DeepSeek 地址是 https://api.deepseek.com 。填好密钥后点「拉取模型」可更新候选名单；模型名也可以直接手动填写，不必等名单。地址不要带 /chat/completions。模型必须支持工具调用。</p>
         <label>
           模型
-          <select id="cfg-model"></select>
+          <input id="cfg-model" type="text" list="cfg-model-list" autocomplete="off" spellcheck="false" placeholder="如 deepseek-chat（须支持工具调用）" />
+          <datalist id="cfg-model-list"></datalist>
         </label>
-        <p id="cfg-model-hint" class="fine">先填写密钥并拉取模型列表。</p>
+        <p id="cfg-model-hint" class="fine">可手动填写模型名，或填好密钥后点「拉取模型」选择。</p>
         <label>
           工具轮次
           <input id="cfg-rounds" type="number" min="1" max="32" value="8" />
@@ -87,6 +130,30 @@
         </div>
       </form>
     </div>
+
+    <div id="notebook" class="modal" hidden>
+      <div class="dialog notebook-dialog" role="dialog" aria-modal="true" aria-labelledby="notebook-title">
+        <h2 id="notebook-title">诗笺</h2>
+        <p>定稿的诗收在这里，可以复制或导出。</p>
+        <div id="notebook-editor" class="notebook-editor" hidden>
+          <label class="sr" for="notebook-title-input">题目</label>
+          <input id="notebook-title-input" type="text" placeholder="题目（可留空）" maxlength="40" autocomplete="off" spellcheck="false" />
+          <label class="sr" for="notebook-text">诗句</label>
+          <textarea id="notebook-text" rows="4" placeholder="贴上定稿，一行一句"></textarea>
+          <div class="dialog-actions">
+            <button id="notebook-cancel" class="text-btn" type="button">取消</button>
+            <button id="notebook-save" class="text-btn" type="button">存入诗笺</button>
+          </div>
+        </div>
+        <div id="notebook-list" class="notebook-list"></div>
+        <div class="dialog-actions notebook-actions">
+          <button id="notebook-new" class="text-btn" type="button">新建</button>
+          <button id="notebook-export" class="text-btn" type="button">导出全部</button>
+          <button id="notebook-close" class="text-btn" type="button">关闭</button>
+        </div>
+      </div>
+    </div>
+
     <div id="modal" class="modal" hidden>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h2 id="modal-title">清空会话</h2>
@@ -97,6 +164,7 @@
         </div>
       </div>
     </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

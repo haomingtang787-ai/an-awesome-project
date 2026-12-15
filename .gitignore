@@ -3,6 +3,9 @@ node_modules/
 .DS_Store
 config.local.json
 dist/
+dist-build/
 dist-out/
+dist-v*/
+.workbuddy/
 data/poems.json
 data/poems.json.gz

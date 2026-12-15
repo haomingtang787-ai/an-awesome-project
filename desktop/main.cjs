@@ -8,10 +8,11 @@
  * - 渲染进程崩溃、服务出错都写日志，比弹一个白屏好查。
  */
 
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, session, shell, dialog } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { decideExternalUrl, allowPermission } = require("./safety.cjs");
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -19,6 +20,10 @@ let mainWindow = null;
 let serverHandle = null;
 /** @type {string} */
 let logFile = "";
+/** 本地服务启动地址，重复开窗时复用。 */
+let startUrl = "";
+/** @type {Promise<void> | null} */
+let readyPromise = null;
 
 function log(...parts) {
   const line = `[${new Date().toISOString()}] ${parts.join(" ")}\n`;
@@ -68,21 +73,17 @@ async function bootServer() {
 }
 
 /**
- * 只放行 http/https，其余协议（file:、smb:、ms-msdt: 之类）一律不打开。
+ * 只放行白名单内的官方 https 链接，其余协议（file:、smb:、ms-msdt: 之类）与陌生域名一律不打开。
  * @param {string} url
+ * @param {string[]} [allowHosts]
  */
-function openExternal(url) {
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
+function openExternal(url, allowHosts) {
+  const decision = decideExternalUrl(url, allowHosts);
+  if (!decision.allowed) {
+    log("blocked external", decision.reason || "denied", url);
     return;
   }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    log("blocked external", parsed.protocol, url);
-    return;
-  }
-  shell.openExternal(parsed.href).catch((error) => log("openExternal failed", String(error)));
+  shell.openExternal(decision.href).catch((error) => log("openExternal failed", String(error)));
 }
 
 /**
@@ -153,17 +154,33 @@ function createWindow(startUrl) {
   return mainWindow.loadURL(appUrl);
 }
 
-async function ready() {
-  configurePaths();
+/**
+ * 权限默认全拒，只保留页面复制所需的剪贴板写入。
+ */
+function configureSession() {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(allowPermission(permission));
+  });
+  ses.setPermissionCheckHandler((_webContents, permission) => allowPermission(permission));
+}
+
+function registerProcessHandlers() {
   process.on("uncaughtException", (error) => {
     log("uncaughtException", error instanceof Error ? error.stack || error.message : String(error));
   });
   process.on("unhandledRejection", (reason) => {
     log("unhandledRejection", String(reason));
   });
+}
+
+async function init() {
+  configurePaths();
+  registerProcessHandlers();
+  configureSession();
 
   try {
-    const startUrl = await bootServer();
+    startUrl = await bootServer();
     await createWindow(startUrl);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -173,22 +190,46 @@ async function ready() {
   }
 }
 
-app.whenReady().then(ready);
+/** 可重入：activate 再次调用时复用同一个启动 Promise、服务与配置。 */
+function ready() {
+  if (!readyPromise) readyPromise = init();
+  return readyPromise;
+}
 
-app.on("window-all-closed", () => {
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
   app.quit();
-});
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  });
 
-app.on("before-quit", () => {
-  if (serverHandle) {
-    const handle = serverHandle;
-    serverHandle = null;
-    handle.close().catch(() => {});
-  }
-});
+  app.whenReady().then(ready);
 
-app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
-    ready();
-  }
-});
+  app.on("window-all-closed", () => {
+    app.quit();
+  });
+
+  app.on("before-quit", () => {
+    if (serverHandle) {
+      const handle = serverHandle;
+      serverHandle = null;
+      handle.close().catch(() => {});
+    }
+  });
+
+  app.on("activate", async () => {
+    await ready();
+    if (BrowserWindow.getAllWindows().length === 0 && startUrl) {
+      try {
+        await createWindow(startUrl);
+      } catch (error) {
+        log("activate createWindow failed", String(error));
+      }
+    }
+  });
+}

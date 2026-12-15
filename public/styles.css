@@ -4,19 +4,57 @@
   --paper-deep: #ebe3d5;
   --sidebar: #e8dfcf;
   --ink: #322c26;
-  --ink-soft: #7a7166;
+  --ink-soft: #665d52;
   --line: #d8cdbc;
   --line-strong: #cbbda8;
+  --line-soft: #ebe1d2;
   --card: #fbf7f0;
   --user: #eadfce;
   --cinnabar: #8f3d36;
   --moss: #5c6854;
+  --flash-border: #d0aea8;
+  --flash-bg: #efe7da;
+  --veil: rgba(47, 42, 36, 0.16);
+  --veil-soft: rgba(47, 42, 36, 0.06);
+  --glow: rgba(255, 252, 246, 0.9);
+  --seal-inset: rgba(255, 255, 255, 0.55);
+  --seal-ring: rgba(143, 61, 54, 0.06);
   --shadow: 0 10px 28px rgba(74, 58, 40, 0.07);
   --shadow-soft: 0 4px 14px rgba(74, 58, 40, 0.05);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --kai: "LXGW WenKai Screen", "LXGW WenKai", "KaiTi", "STKaiti", "楷体", serif;
   --serif: "LXGW WenKai Screen", "LXGW WenKai", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  --scale: 1;
 }
+
+/* 夜读：纸色换成灯下深褐，朱与苔的明度略提，保证对比度。 */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --paper: #1f1c19;
+  --paper-deep: #191714;
+  --sidebar: #25211d;
+  --ink: #e6ddd0;
+  --ink-soft: #a69c8e;
+  --line: #3a342d;
+  --line-strong: #4a4339;
+  --line-soft: #322d27;
+  --card: #292521;
+  --user: #332e28;
+  --cinnabar: #e08a7f;
+  --moss: #9bb08e;
+  --flash-border: #6b443e;
+  --flash-bg: rgba(41, 37, 33, 0.85);
+  --veil: rgba(8, 7, 6, 0.55);
+  --veil-soft: rgba(8, 7, 6, 0.3);
+  --glow: rgba(60, 54, 46, 0.5);
+  --seal-inset: rgba(255, 255, 255, 0.06);
+  --seal-ring: rgba(224, 138, 127, 0.1);
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-font="large"] { --scale: 1.12; }
+:root[data-font="xlarge"] { --scale: 1.25; }
 
 * { box-sizing: border-box; }
 
@@ -24,11 +62,11 @@ html, body {
   margin: 0;
   height: 100%;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 252, 246, 0.9), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--glow), transparent 55%),
     var(--paper);
   color: var(--ink);
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: calc(16px * var(--scale));
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
 }
@@ -71,7 +109,7 @@ button {
   gap: 14px;
   padding: 24px 16px 18px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 246, 0.35), transparent 28%),
+    linear-gradient(180deg, var(--glow), transparent 28%),
     var(--sidebar);
   border-right: 1px solid var(--line);
 }
@@ -110,26 +148,26 @@ button {
   font-family: var(--kai);
   font-size: 22px;
   line-height: 1;
-  background: rgba(250, 246, 239, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: var(--card);
+  box-shadow: inset 0 1px 0 var(--seal-inset);
   animation: seal-breathe 4.8s var(--ease) infinite;
 }
 
 @keyframes seal-breathe {
-  0%, 100% { transform: translateY(0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 0 rgba(143, 61, 54, 0); }
-  50% { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 5px rgba(143, 61, 54, 0.06); }
+  0%, 100% { transform: translateY(0); box-shadow: inset 0 1px 0 var(--seal-inset), 0 0 0 0 transparent; }
+  50% { transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--seal-inset), 0 0 0 5px var(--seal-ring); }
 }
 
 .text-btn {
   border: 1px solid var(--line-strong);
-  background: rgba(250, 246, 239, 0.35);
+  background: var(--card);
   padding: 10px 18px;
   border-radius: 999px;
   letter-spacing: 0.12em;
 }
 
 .text-btn:hover {
-  background: rgba(250, 246, 239, 0.85);
+  background: var(--flash-bg);
   border-color: color-mix(in srgb, var(--line-strong) 70%, var(--ink-soft));
   transform: translateY(-1px);
 }
@@ -144,7 +182,7 @@ button {
 
 .text-btn.danger {
   color: var(--cinnabar);
-  border-color: #d0aea8;
+  border-color: var(--flash-border);
 }
 
 .history {
@@ -172,10 +210,10 @@ button {
   border-radius: 12px;
 }
 
-.history .item:hover { background: rgba(250, 246, 239, 0.55); }
+.history .item:hover { background: var(--card); }
 
 .history li.active .item {
-  background: rgba(250, 246, 239, 0.88);
+  background: var(--card);
   box-shadow: inset 3px 0 0 var(--cinnabar), var(--shadow-soft);
 }
 
@@ -211,7 +249,19 @@ button {
   opacity: 0;
 }
 
-.remove:hover { background: rgba(143, 61, 54, 0.08); color: var(--cinnabar); }
+.remove:hover { background: var(--veil-soft); color: var(--cinnabar); }
+
+.history .remove.armed {
+  width: auto;
+  padding: 0 8px;
+  opacity: 1;
+  color: var(--cinnabar);
+  background: var(--flash-bg);
+  border: 1px solid var(--flash-border);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
 
 .history li:hover .remove,
 .history li:focus-within .remove { opacity: 1; }
@@ -230,7 +280,7 @@ button {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse at top, rgba(255, 252, 246, 0.72), transparent 58%),
+    radial-gradient(ellipse at top, var(--glow), transparent 58%),
     var(--paper);
 }
 
@@ -263,7 +313,7 @@ button {
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(250, 246, 239, 0.75);
+  background: var(--flash-bg);
   color: var(--ink-soft);
   font-size: 14px;
   text-align: left;
@@ -273,7 +323,7 @@ button {
   animation: rise-in 0.4s var(--ease) both;
 }
 
-.banner:hover { background: rgba(250, 246, 239, 0.95); }
+.banner:hover { background: var(--card); }
 
 .update-banner {
   margin: 8px max(24px, 8%) 0;
@@ -307,13 +357,13 @@ button {
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(250, 246, 239, 0.75);
+  background: var(--flash-bg);
   color: var(--ink-soft);
   letter-spacing: 0.08em;
 }
 
 .update-dismiss:hover {
-  background: rgba(250, 246, 239, 0.95);
+  background: var(--card);
   color: var(--ink);
 }
 
@@ -406,7 +456,7 @@ button {
 
 .examples button {
   border: 1px solid var(--line-strong);
-  background: rgba(250, 246, 239, 0.45);
+  background: var(--card);
   padding: 8px 18px;
   border-radius: 999px;
   letter-spacing: 0.12em;
@@ -415,7 +465,7 @@ button {
 
 .examples button:hover {
   color: var(--ink);
-  background: rgba(250, 246, 239, 0.95);
+  background: var(--card);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
 }
@@ -473,10 +523,10 @@ div.pending::after {
   align-self: stretch;
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid #d0aea8;
+  border: 1px solid var(--flash-border);
   border-radius: 12px;
   color: var(--cinnabar);
-  background: rgba(250, 246, 239, 0.85);
+  background: var(--flash-bg);
   font-size: 14px;
 }
 
@@ -556,6 +606,16 @@ div.pending::after {
   border-bottom: 1px dashed var(--ink-soft);
 }
 
+/* 句读：贴在它所属的那个字后面，与字同高，不占平仄那一行。 */
+.verse-line .punct {
+  align-self: flex-start;
+  margin-left: -0.3em;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
 .legend {
   display: flex;
   justify-content: center;
@@ -592,6 +652,12 @@ div.pending::after {
   line-height: 1.55;
 }
 
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
 .meter-table th {
   text-align: left;
   font-weight: 500;
@@ -602,7 +668,7 @@ div.pending::after {
 
 .meter-table td {
   padding: 8px 8px;
-  border-bottom: 1px solid #ebe1d2;
+  border-bottom: 1px solid var(--line-soft);
   vertical-align: top;
 }
 
@@ -703,7 +769,7 @@ div.pending::after {
 .composer textarea:focus {
   outline: none;
   border-color: color-mix(in srgb, var(--cinnabar) 35%, var(--line-strong));
-  box-shadow: 0 0 0 3px rgba(143, 61, 54, 0.08), var(--shadow-soft);
+  box-shadow: 0 0 0 3px var(--veil-soft), var(--shadow-soft);
 }
 
 .composer button {
@@ -711,22 +777,40 @@ div.pending::after {
   padding: 0 22px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(250, 246, 239, 0.55);
+  background: var(--card);
   letter-spacing: 0.16em;
 }
 
-.composer button.stop {
-  color: var(--cinnabar);
-  border-color: color-mix(in srgb, var(--cinnabar) 45%, var(--line-strong));
-  background: rgba(250, 246, 239, 0.75);
+.stop-dock {
+  width: min(760px, calc(100% - 48px));
+  margin: -8px auto 12px;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 6px;
 }
 
-.composer button.stop:hover {
-  background: rgba(143, 61, 54, 0.08);
+.stop-dock[hidden] { display: none; }
+
+.composer button.stop,
+.stop-dock .stop {
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 45%, var(--line-strong));
+  border-radius: 999px;
+  background: var(--flash-bg);
+  color: var(--cinnabar);
+  letter-spacing: 0.16em;
+  box-shadow: var(--shadow-soft);
+}
+
+.composer button.stop:hover,
+.stop-dock .stop:hover {
+  background: var(--veil-soft);
+  transform: translateY(-1px);
 }
 
 .composer button:hover {
-  background: rgba(250, 246, 239, 0.95);
+  background: var(--card);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
 }
@@ -773,7 +857,7 @@ div.pending::after {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(47, 42, 36, 0.16);
+  background: var(--veil);
   backdrop-filter: blur(2px);
   z-index: 20;
   animation: fade-veil 0.22s ease both;
@@ -826,7 +910,7 @@ div.pending::after {
 .settings-dialog select:focus {
   outline: none;
   border-color: color-mix(in srgb, var(--cinnabar) 30%, var(--line-strong));
-  box-shadow: 0 0 0 3px rgba(143, 61, 54, 0.07);
+  box-shadow: 0 0 0 3px var(--veil-soft);
 }
 
 .settings-dialog select:disabled {
@@ -889,7 +973,7 @@ div.pending::after {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .menu-btn { display: inline-flex; }
 
   .sidebar {
@@ -907,7 +991,7 @@ div.pending::after {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(47, 42, 36, 0.16);
+    background: var(--veil);
     backdrop-filter: blur(1px);
     z-index: 8;
     animation: fade-veil 0.2s ease both;
@@ -927,3 +1011,521 @@ div.pending::after {
   .syllable { width: 2.15em; }
   .syllable .char { font-size: 20px; }
 }
+
+/* ───────── 新增：顶栏小工具 ───────── */
+
+.topbar-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.chip:hover {
+  color: var(--ink);
+  background: var(--card);
+}
+
+.chip[aria-pressed="true"] {
+  color: var(--cinnabar);
+  border-color: color-mix(in srgb, var(--cinnabar) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--cinnabar) 8%, var(--card));
+}
+
+.chip.on {
+  color: var(--moss);
+  border-color: color-mix(in srgb, var(--moss) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--moss) 9%, var(--card));
+}
+
+/* ───────── 新增：侧栏搜索与诗笺入口 ───────── */
+
+.side-search input {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.side-search input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cinnabar) 30%, var(--line-strong));
+}
+
+.history .empty-note {
+  padding: 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--moss) 16%, var(--card));
+  color: var(--moss);
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+.count[hidden] { display: none; }
+
+/* ───────── 新增：消息下方的动作条 ───────── */
+
+.turn-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 0 2px 0 16px;
+  opacity: 1;
+  transition: opacity 0.2s var(--ease);
+}
+
+.turn-actions:hover,
+.turn-actions:focus-within { opacity: 1; }
+
+.turn-actions button {
+  border: 0;
+  background: transparent;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.turn-actions button:hover {
+  color: var(--ink);
+  background: var(--veil-soft);
+}
+
+.turn-actions button.starred { color: var(--cinnabar); }
+
+.meter-card > .turn-actions {
+  margin-top: 8px;
+  padding-left: 0;
+  opacity: 1;
+}
+
+/* ───────── 新增：流式输出 ───────── */
+
+.streaming {
+  align-self: flex-start;
+  max-width: 40em;
+  padding: 4px 2px 4px 16px;
+  border-left: 2px solid color-mix(in srgb, var(--moss) 60%, var(--line-strong));
+  border-radius: 0 8px 8px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.streaming::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--moss);
+  animation: caret-blink 1s steps(2, end) infinite;
+}
+
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+.notice {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* ───────── 新增：本地查律 ───────── */
+
+.meter-composer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.meter-composer[hidden] { display: none; }
+
+.meter-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.meter-row[hidden] { display: none; }
+
+.meter-bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.meter-modes {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.meter-mode {
+  padding: 3px 11px;
+}
+
+.meter-note {
+  margin: 0;
+  flex: 1;
+  min-width: 140px;
+}
+
+.meter-row select {
+  flex: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.meter-row select:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cinnabar) 30%, var(--line-strong));
+}
+
+.meter-cipu-fields input[type="number"] {
+  flex: 0 0 120px;
+}
+
+.meter-composer textarea[hidden] { display: none; }
+
+.meter-row input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.meter-row input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cinnabar) 30%, var(--line-strong));
+}
+
+.meter-composer textarea {
+  flex: none;
+  width: 100%;
+  min-height: 76px;
+  max-height: 220px;
+  overflow: auto;
+  resize: vertical;
+  font-family: var(--kai);
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.meter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.meter-actions .fine { margin: 0; }
+
+.meter-actions button {
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  letter-spacing: 0.14em;
+}
+
+.meter-actions button:hover { background: var(--card); }
+
+/* ───────── 新增：词谱卡与重字表 ───────── */
+
+.cipu-form {
+  padding: 12px 0 14px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.cipu-form:last-of-type { border-bottom: 0; }
+
+.cipu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+summary.cipu-head {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+summary.cipu-head::-webkit-details-marker { display: none; }
+
+summary.cipu-head strong::before {
+  content: "▸ ";
+  color: var(--ink-soft);
+}
+
+.cipu-form[open] summary.cipu-head strong::before { content: "▾ "; }
+
+.cipu-head strong {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.cipu-pattern {
+  margin: 8px 0 0;
+  font-family: var(--kai);
+  font-size: 18px;
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+  word-break: break-word;
+}
+
+.cipu-pattern .rhyme-mark {
+  color: var(--cinnabar);
+  border-bottom: 1px solid currentColor;
+}
+
+.cipu-pattern .rhyme-mark.level { border-bottom: 1px solid currentColor; }
+.cipu-pattern .rhyme-mark.oblique { border-bottom: 3px double currentColor; }
+.cipu-pattern .rhyme-mark.unknown { border-bottom: 1px dashed currentColor; }
+.cipu-pattern .rhyme-mark.xie { color: var(--moss); border-bottom-color: var(--moss); }
+
+.cipu-example {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.chongzi-row td .tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  margin-right: 6px;
+}
+
+.chongzi-row .tag.hard { background: color-mix(in srgb, var(--cinnabar) 12%, var(--card)); color: var(--cinnabar); }
+.chongzi-row .tag.soft { background: var(--veil-soft); color: var(--ink-soft); }
+.chongzi-row .tag.rhetoric { background: color-mix(in srgb, var(--moss) 14%, var(--card)); color: var(--moss); }
+
+/* ───────── 新增：诗笺 ───────── */
+
+.notebook-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.notebook-list {
+  flex: 1;
+  overflow: auto;
+  margin: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notebook-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.notebook-item pre {
+  margin: 0;
+  font-family: var(--kai);
+  font-size: 18px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.notebook-meta {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.notebook-item-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.notebook-item-actions button {
+  border: 0;
+  background: transparent;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.notebook-item-actions button:hover { color: var(--ink); background: var(--veil-soft); }
+
+.notebook-item-actions button.armed {
+  color: var(--cinnabar);
+  background: var(--flash-bg);
+  border: 1px solid var(--flash-border);
+}
+
+.notebook-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.notebook-actions { justify-content: space-between; }
+
+/* ───────── 新增：用量与提示条 ───────── */
+
+.usage-note {
+  width: min(760px, calc(100% - 48px));
+  margin: -10px auto 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.usage-note[hidden] { display: none; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: var(--shadow);
+  animation: rise-in 0.25s var(--ease) both;
+}
+
+.toast[hidden] { display: none; }
+
+/* ───────── 响应式补充 ───────── */
+
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; padding: 8px 16px; }
+  .topbar-tools { width: 100%; margin-left: 0; }
+  .usage-note { width: calc(100% - 32px); }
+  .stop-dock { width: calc(100% - 32px); }
+  .meter-bar { flex-wrap: wrap; }
+  .meter-cipu-fields { flex-wrap: wrap; }
+  .cipu-pattern { font-size: 16px; }
+}
+
+/* ───────── 补充：改名输入框与诗笺编辑区 ───────── */
+
+.history .rename {
+  right: 30px;
+  font-size: 13px;
+}
+
+.history .item { padding-right: 56px; }
+
+.rename-input {
+  width: 100%;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.rename-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cinnabar) 35%, var(--line-strong));
+}
+
+.notebook-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.notebook-editor[hidden] { display: none; }
+
+.notebook-editor input,
+.notebook-editor textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.notebook-editor textarea {
+  font-family: var(--kai);
+  font-size: 18px;
+  line-height: 1.8;
+  resize: vertical;
+  min-height: 96px;
+}
+
+.notebook-editor input:focus,
+.notebook-editor textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cinnabar) 30%, var(--line-strong));
+}
+
+.notebook-editor .dialog-actions { margin-top: 2px; }
+
+.user-turn { align-items: flex-end; }
+
+.user-turn .turn-actions { padding: 0 2px; justify-content: flex-end; }
